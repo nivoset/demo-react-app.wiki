@@ -1,55 +1,54 @@
-🎨 React + TypeScript Architecture & Best Practices Guide
+# 🎨 React + TypeScript Architecture & Best Practices Guide
 
-A practical guide for building scalable, maintainable, and testable React applications with TypeScript, Vite/Webpack, and modern patterns.
+> A practical guide for building scalable, maintainable, and testable React applications with TypeScript, Vite/Webpack, and modern patterns.
 
-📘 Introduction
+---
 
-Purpose & Audience
+## 📘 Introduction
 
-This guide is for TypeScript React developers who need a clean, scalable architecture, consistent code quality, and a reliable design‑to‑code workflow.
+### Purpose & Audience
 
-Tools Assumed
+This guide is for **TypeScript React developers** who need a clean, scalable architecture, consistent code quality, and a reliable design‑to‑code workflow.
 
-Build: Vite (preferred) or Webpack
+### Tools Assumed
 
-Design: Figma (or equivalent) as the source of truth
+* **Build**: Vite (preferred) or Webpack
+* **Design**: Figma (or equivalent) as the source of truth
+* **Runtime**: Node.js (LTS), npm/pnpm
 
-Runtime: Node.js (LTS), npm/pnpm
+---
 
-🧩 Design‑to‑Component Workflow
+## 🧩 Design‑to‑Component Workflow
 
-1) Read Figma with a Builder’s Eye
+### 1) Read Figma with a Builder’s Eye
 
 ✅ Identify atomic/reusable UI pieces (buttons, badges, inputs, tables, cards)
 ✅ Separate layout containers (grid/stack) from leaf components (form fields, cells)
 ✅ Note interaction states (loading/empty/error/disabled/focus)
 
-💡 Tip: Treat Figma like a domain model. Names you choose here will become file/component names later.
+💡 **Tip**: Treat Figma like a domain model. Names you choose here will become file/component names later.
 
-2) Mark Logic vs. Pure UI
+### 2) Mark Logic vs. Pure UI
 
-Pure UI (presentational) → props in, events out; no data fetching
+* **Pure UI (presentational)** → props in, events out; no data fetching
+* **Page/View orchestration** → fetch, transform, derive, route, decide
+* **Domain rules** → pure functions/classes in `logic/` (no React)
+* **Global config/state** → `state/` (feature flags, user prefs, cross‑view data)
 
-Page/View orchestration → fetch, transform, derive, route, decide
+⚠️ **Warning**: Avoid sprinkling fetch/derive logic into leaf components. That causes tight coupling and test pain.
 
-Domain rules → pure functions/classes in logic/ (no React)
+### 3) Map UI → Code
 
-Global config/state → state/ (feature flags, user prefs, cross‑view data)
+* Draft a tree: **View → Feature components → Global components**
+* Assign names that match the design (e.g., `KycDecisionBadge`, `TransactionsTable`)
+* Decide ownership boundaries per feature; colocate feature components with the view
+* Define prop contracts and emitted events before coding
 
-⚠️ Warning: Avoid sprinkling fetch/derive logic into leaf components. That causes tight coupling and test pain.
+---
 
-3) Map UI → Code
+## 🗂 Project Structure & Architecture
 
-Draft a tree: View → Feature components → Global components
-
-Assign names that match the design (e.g., KycDecisionBadge, TransactionsTable)
-
-Decide ownership boundaries per feature; colocate feature components with the view
-
-Define prop contracts and emitted events before coding
-
-🗂 Project Structure & Architecture
-
+```
 src/
 ├─ api/              # API clients (fetchers, adapters, DTO mapping)
 ├─ components/       # Global reusable UI (pure/presentational)
@@ -58,30 +57,31 @@ src/
 ├─ views/            # Page-level composition, side effects, routing glue
 │  └─ <feature>/     # Feature-specific components colocated with the view
 └─ legacy/           # Wrappers for legacy/micro-frontend integrations
+```
 
-Separation of Concerns
+### Separation of Concerns
 
-UI = presentational components (props in, callbacks out)
+* **UI** = presentational components (props in, callbacks out)
+* **Logic** = rules & transforms (framework-agnostic, pure)
+* **Services/API** = side-effects, I/O (fetch, cache, storage)
+* **Views** = orchestration & composition (where things come together)
 
-Logic = rules & transforms (framework-agnostic, pure)
+### Naming & Organization
 
-Services/API = side-effects, I/O (fetch, cache, storage)
+✅ Feature components live under `views/<feature>/components`
+✅ Truly shared components live under `components/`
+✅ Pure logic is framework-free under `logic/`
+✅ Cross-cutting state in `state/` (e.g., feature flags)
 
-Views = orchestration & composition (where things come together)
+💡 **Tip**: If you can unit test it without React, it probably belongs in `logic/`.
 
-Naming & Organization
+---
 
-✅ Feature components live under views/<feature>/components
-✅ Truly shared components live under components/
-✅ Pure logic is framework-free under logic/
-✅ Cross-cutting state in state/ (e.g., feature flags)
+## ⚛️ React + TypeScript Best Practices
 
-💡 Tip: If you can unit test it without React, it probably belongs in logic/.
+### Components & Props
 
-⚛️ React + TypeScript Best Practices
-
-Components & Props
-
+```ts
 // types.ts
 export type KycStatus = 'approved' | 'manual_review' | 'denied'
 
@@ -105,21 +105,22 @@ export function CustomerDetailsPanel({ customer, status, onApprove, onHold }: Cu
     </section>
   )
 }
+```
 
 ✅ Strongly type props & events
 ✅ Prefer union/string literal types for finite states
-✅ Keep leaf components pure
+✅ Keep leaf components **pure**
 
-Smart vs Dumb (Container/Presenter)
+### Smart vs Dumb (Container/Presenter)
 
-Presenter: renders UI, accepts props, emits events
+* **Presenter**: renders UI, accepts props, emits events
+* **Container/View**: fetches/derives data, invokes services, applies rules
 
-Container/View: fetches/derives data, invokes services, applies rules
+💡 **Rule of Thumb**: If it uses React Query/Zustand/router, it’s not a pure presenter.
 
-💡 Rule of Thumb: If it uses React Query/Zustand/router, it’s not a pure presenter.
+### Custom Hooks
 
-Custom Hooks
-
+```ts
 // logic/kycRules.v1.ts
 export function kycV1(input: { riskScore: number; country: string }) {
   if (input.riskScore >= 80) return 'denied' as const
@@ -136,14 +137,18 @@ export function useKycEngine() {
   const { kycVersion } = useFeatureFlags()
   return kycVersion === 'v2' ? kycV2 : kycV1
 }
+```
 
 ✅ Encapsulate rules behind hooks for ergonomic usage in views
 ✅ Keep the rules pure and independently testable
 
-🧼 Code Style & Quality
+---
 
-Linting & Formatting (Flat ESLint + Prettier)
+## 🧼 Code Style & Quality
 
+### Linting & Formatting (Flat ESLint + Prettier)
+
+```ts
 // eslint.config.js
 import js from '@eslint/js'
 import globals from 'globals'
@@ -168,49 +173,50 @@ export default defineConfig([
     },
   },
 ])
+```
 
 ✅ Keep formatting opinionated and automatic
 ✅ Enable React Hooks lint rules
-✅ Type-check in CI (tsc --noEmit)
+✅ Type-check in CI (`tsc --noEmit`)
 
-Types
+### Types
 
-Prefer type/interface for public shapes
+* Prefer `type`/`interface` for public shapes
+* Use discriminated unions for workflow states
+* Avoid `any`; prefer `unknown` + narrowing
+* Model “nullable/optional” explicitly
 
-Use discriminated unions for workflow states
+### Clean, Concise Code
 
-Avoid any; prefer unknown + narrowing
+* Derive values with `useMemo` **only** when expensive or identity affects memoized children
+* Wrap handlers with `useCallback` **only** if passed to memoized children
+* Extract subcomponents instead of nesting large JSX blocks
 
-Model “nullable/optional” explicitly
+⚠️ **Warning**: Premature memoization adds noise. Measure before optimizing.
 
-Clean, Concise Code
+---
 
-Derive values with useMemo only when expensive or identity affects memoized children
+## ⚡️ Performance Tips
 
-Wrap handlers with useCallback only if passed to memoized children
+### Rendering
 
-Extract subcomponents instead of nesting large JSX blocks
-
-⚠️ Warning: Premature memoization adds noise. Measure before optimizing.
-
-⚡️ Performance Tips
-
-Rendering
-
+```ts
 import { memo } from 'react'
 
 const TransactionsTable = memo(function TransactionsTable(props: Props) {
   // renders based on props only
   return /* ... */
 })
+```
 
-✅ React.memo to skip re-renders when props are referentially equal
-✅ useMemo for expensive derived data; useCallback for stable handlers passed to memoized children
+✅ `React.memo` to skip re-renders when props are referentially equal
+✅ `useMemo` for expensive derived data; `useCallback` for stable handlers passed to memoized children
 
-Lazy Loading & Code Splitting
+### Lazy Loading & Code Splitting
 
-Vite/Webpack (dynamic import)
+**Vite/Webpack (dynamic import)**
 
+```ts
 import { lazy, Suspense } from 'react'
 const Dashboard = lazy(() => import('./views/dashboard/Dashboard'))
 
@@ -221,15 +227,15 @@ export function App() {
     </Suspense>
   )
 }
+```
 
-Data Fetching & Caching (TanStack Query)
+### Data Fetching & Caching (TanStack Query)
 
-Cache by stable keys
+* Cache by **stable keys**
+* Use **optimistic updates** with rollback on error
+* Invalidate precisely on mutation settle
 
-Use optimistic updates with rollback on error
-
-Invalidate precisely on mutation settle
-
+```ts
 const queryClient = useQueryClient()
 
 const mutation = useMutation({
@@ -247,27 +253,26 @@ const mutation = useMutation({
   },
   onSettled: () => queryClient.invalidateQueries({ queryKey: ['transactions'] }),
 })
+```
 
-🧪 Testing
+---
 
-Recommended Stack
+## 🧪 Testing
 
-Unit: Vitest or Jest
+### Recommended Stack
 
-Components/Hooks: React Testing Library
+* **Unit**: Vitest or Jest
+* **Components/Hooks**: React Testing Library
+* **API**: MSW for HTTP mocking
+* **Schemas**: Zod for runtime validation (mirror TS types)
 
-API: MSW for HTTP mocking
+### Type‑Safe, Maintainable Tests
 
-Schemas: Zod for runtime validation (mirror TS types)
+* Test **behaviors & contracts**, not implementation details
+* Favor **pure functions** in `logic/` with dense unit tests
+* Use **RTL** for components: assert on screen text/roles/labels
 
-Type‑Safe, Maintainable Tests
-
-Test behaviors & contracts, not implementation details
-
-Favor pure functions in logic/ with dense unit tests
-
-Use RTL for components: assert on screen text/roles/labels
-
+```ts
 // logic/kycRules.v1.test.ts
 import { describe, expect, it } from 'vitest'
 import { kycV1 } from './kycRules.v1'
@@ -277,11 +282,15 @@ describe('kycV1', () => {
     expect(kycV1({ riskScore: 90, country: 'US' })).toBe('denied')
   })
 })
+```
 
-🧰 Tooling & Deployment
+---
 
-Vite Config (React + TS)
+## 🧰 Tooling & Deployment
 
+### Vite Config (React + TS)
+
+```ts
 // vite.config.ts
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -293,76 +302,73 @@ export default defineConfig({
     target: 'es2022',
   },
 })
+```
 
-Webpack Snippet (Dynamic Import)
+### Webpack Snippet (Dynamic Import)
 
+```js
 // Code splitting via dynamic import()
 const Page = React.lazy(() => import('./Page'))
+```
 
-CI/CD Checklist
+### CI/CD Checklist
 
-✅ pnpm install --frozen-lockfile (or npm ci)
-✅ tsc --noEmit (type check)
-✅ eslint . (lint)
-✅ vitest run --coverage (tests)
-✅ Build (vite build / webpack -p)
+✅ `pnpm install --frozen-lockfile` (or npm ci)
+✅ `tsc --noEmit` (type check)
+✅ `eslint .` (lint)
+✅ `vitest run --coverage` (tests)
+✅ Build (`vite build` / `webpack -p`)
 
-Type Checking, ESLint, Prettier
+### Type Checking, ESLint, Prettier
 
-Run all three in CI
+* Run all three in CI
+* Enforce on pre‑push via a lightweight lint-staged/husky setup (optional)
 
-Enforce on pre‑push via a lightweight lint-staged/husky setup (optional)
+---
 
-🧭 Appendix – Architectural Decision Patterns
+## 🧭 Appendix – Architectural Decision Patterns
 
-Put It in logic/ When…
+### Put It in `logic/` When…
 
-It’s pure and deterministic (e.g., rule engines, transforms)
+* It’s **pure** and deterministic (e.g., rule engines, transforms)
+* You can test it without rendering React
+* You might share it across views or ship versions (v1/v2)
 
-You can test it without rendering React
+### Put It in a `view/` When…
 
-You might share it across views or ship versions (v1/v2)
+* It orchestrates multiple components
+* It contains side-effects (querying, routing, analytics)
+* It applies feature‑flag branching
 
-Put It in a view/ When…
-
-It orchestrates multiple components
-
-It contains side-effects (querying, routing, analytics)
-
-It applies feature‑flag branching
-
-Legacy/Micro‑Frontend Integration
+### Legacy/Micro‑Frontend Integration
 
 Wrap legacy widgets with adaptors that translate events to React callbacks:
 
+```ts
 useEffect(() => {
   const handler = (e: CustomEvent) => onCustomerSelect(e.detail)
   root.addEventListener('customer:select', handler)
   return () => root.removeEventListener('customer:select', handler)
 }, [onCustomerSelect])
+```
 
-✅ Quick Reference (Cheat Sheet)
+---
 
-UI purity: props in, events out
+## ✅ Quick Reference (Cheat Sheet)
 
-Rules: pure functions in logic/
+* **UI purity**: props in, events out
+* **Rules**: pure functions in `logic/`
+* **State**: colocate by feature; promote to global only when shared
+* **Data**: TanStack Query for cache/sync; use optimistic updates w/ rollback
+* **Perf**: lazy routes/components; memoize intentionally
+* **DX**: strict TS, lint, format, type‑check in CI
+* **Design**: name components from Figma; keep prop contracts crisp
 
-State: colocate by feature; promote to global only when shared
+---
 
-Data: TanStack Query for cache/sync; use optimistic updates w/ rollback
+## 📎 Optional Add‑Ons
 
-Perf: lazy routes/components; memoize intentionally
-
-DX: strict TS, lint, format, type‑check in CI
-
-Design: name components from Figma; keep prop contracts crisp
-
-📎 Optional Add‑Ons
-
-GitHub Wiki/GitBook export
-
-Instructor slides + live‑coding script
-
-Printable PDF handout (1–2 pages)
-
-Figma annotation template (components vs logic)
+* GitHub Wiki/GitBook export
+* Instructor slides + live‑coding script
+* Printable PDF handout (1–2 pages)
+* Figma annotation template (components vs logic)
