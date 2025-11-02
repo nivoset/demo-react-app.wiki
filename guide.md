@@ -243,8 +243,8 @@ const mutation = useMutation({
   onMutate: async (txId: string) => {
     await queryClient.cancelQueries({ queryKey: ['transactions'] })
     const previous = queryClient.getQueryData(['transactions'])
-    queryClient.setQueryData(['transactions'], (old: any) =>
-      old?.map((t: any) => (t.id === txId ? { ...t, status: 'completed' } : t))
+    queryClient.setQueryData(['transactions'], (old: Transaction[]) =>
+      old?.map((t) => (t.id === txId ? { ...t, status: 'completed' } : t))
     )
     return { previous } // for rollback
   },
